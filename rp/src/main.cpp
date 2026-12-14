@@ -669,6 +669,7 @@ int main(int argc, char** argv) {
         qilin::host::Display::Options o;
         o.title = rp::game().title;
         o.headless = offscreen;
+        if (!offscreen) o.controller_history = data / "controller-paths";
         o.fullscreen = settings.fullscreen;
         o.monitor = settings.monitor;
         o.picture = rp::picture_of(settings);
