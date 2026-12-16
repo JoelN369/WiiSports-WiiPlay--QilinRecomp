@@ -142,7 +142,7 @@ sudo apt install git cmake g++-14 libx11-dev libxext-dev libwayland-dev libxkbco
 git clone https://github.com/Qilin1066/WiiSports-WiiPlay--QilinRecomp && cd WiiSports-WiiPlay--QilinRecomp
 ```
 
-then build as above. Set the internal resolution to 1?, keep vsync on, and play full screen (F11). `tools/check/arm64_build.sh` cross-builds everything for the Pi's Cortex-A72.
+then build as above. Set the internal resolution to 1x (Display page of the settings menu), keep vsync on, and play full screen (F11). `tools/check/arm64_build.sh` cross-builds everything for the Pi's Cortex-A72.
 
 ## Using the recompiler
 

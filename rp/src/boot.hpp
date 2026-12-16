@@ -9,7 +9,9 @@
 namespace rp {
 
 // The game's main.dol (checked against its description's build, game.hpp)
-// into MEM1, and the boot information in low memory. `folder` holds the extracted disc: sys/, files/.
+// into MEM1, and the boot information in low memory. `folder` holds the extracted disc: sys/, files/
+// (or DATA/sys/, DATA/files/: Dolphin's Extract Entire Disc). Missing, moved or incomplete: a fatal
+// error saying so, and what to do.
 void load_game(const std::filesystem::path& folder);
 
 // __start, natively: registers, data, DBInit, OSInit, constructors, main, exit.

@@ -25,6 +25,7 @@
 #include "qilin/host/audio.hpp"
 #include "qilin/host/capture.hpp"
 #include "qilin/path.hpp"
+#include "qilin/rt/report.hpp"
 #include "qilin/rt/system.hpp"
 
 #ifndef RP_VERSION
@@ -529,7 +530,7 @@ void Menu::finish_capture(bool exiting) {
     const std::string exe = game().exe;
     tar.add(name + "/" + exe + ".ini", settings.data(), settings.size());
     tar.add_file(name + "/" + exe + ".log", folder_ / (exe + ".log"));  // (main.cpp; on iPadOS too, host/src/ios.cpp)
-    std::string info = std::string(game().title) + " QilinRecomp " + RP_VERSION + "\n";
+    std::string info = std::string(game().title) + " QilinRecomp " + RP_VERSION + " (" + qilin::rt::platform() + ")\n";
     info += "graphics device: " + display_.device_name() + "\n";
     info += "internal resolution: " + std::to_string(running_scale_) + "x\n";
     const host::FrameTimes::Summary ft = display_.frame_times().summary();

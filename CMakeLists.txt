@@ -432,7 +432,7 @@ if(NOT QILIN_SANITIZE)
     target_link_libraries(qilin_crash_report_test PRIVATE qilin_rt qilin_warnings)
     add_test(NAME qilin_crash_report_test_fault COMMAND qilin_crash_report_test fault)
     set_tests_properties(qilin_crash_report_test_fault PROPERTIES TIMEOUT 30
-        PASS_REGULAR_EXPRESSION "crashed: (an access violation|a segmentation fault|a bus error)[^\n]*\n  .not on a guest thread: on the test's thread[^\n]*\n  build: the test's build 1.2.3")
+        PASS_REGULAR_EXPRESSION "crashed: (an access violation|a segmentation fault|a bus error)[^\n]*\n  .not on a guest thread: on the test's thread[^\n]*\n  build: the test's build 1.2.3 \\((Windows|Linux|macOS) (x86-64|ARM64)\\)")
     add_test(NAME qilin_crash_report_test_overflow COMMAND qilin_crash_report_test overflow)
     set_tests_properties(qilin_crash_report_test_overflow PROPERTIES TIMEOUT 30
         PASS_REGULAR_EXPRESSION "crashed: (a stack overflow|a segmentation fault|a bus error)[^\n]*\n  .not on a guest thread: on the test's thread")
@@ -810,6 +810,14 @@ target_include_directories(rp_nand_test PRIVATE rp/src host/include)
 target_link_libraries(rp_nand_test PRIVATE rp_test_game qilin_rt qilin_warnings)
 qilin_tool(rp_nand_test)
 add_test(NAME rp_nand_test COMMAND rp_nand_test)
+
+# The console's settings (sc.cpp) and WiiConnect24 offline (nwc24.cpp): what the games are told,
+# the language a disc doesn't have, the MotionPlus movie's mark, and the Message Board's letters in the log.
+add_executable(rp_console_test rp/tests/console_test.cpp rp/src/sc.cpp rp/src/nwc24.cpp)
+target_include_directories(rp_console_test PRIVATE rp/src host/include)
+target_link_libraries(rp_console_test PRIVATE rp_test_game qilin_rt qilin_warnings)
+qilin_tool(rp_console_test)
+add_test(NAME rp_console_test COMMAND rp_console_test)
 
 # The Mii database: its build and CRC, the starter Miis against RFL's checks, edits, sharing between the games.
 add_executable(rp_mii_test rp/tests/mii_test.cpp rp/src/mii_db.cpp rp/src/save_history.cpp)

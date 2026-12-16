@@ -21,9 +21,9 @@ build="$root/build-game"
 mode=play
 disc=""
 case "${1:-}" in
-    sports|wiisports) exe_name=wiisports; title="Wii Sports"; dol_variable=QILIN_SPORTS_DOL ;;
-    play|wiiplay) exe_name=wiiplay; title="Wii Play"; dol_variable=QILIN_PLAY_DOL ;;
-    resort|wiisportsresort) exe_name=wiisportsresort; title="Wii Sports Resort"; dol_variable=QILIN_RESORT_DOL ;;
+    sports|wiisports) exe_name=wiisports; title="Wii Sports"; disc_id=RSPE01; dol_variable=QILIN_SPORTS_DOL ;;
+    play|wiiplay) exe_name=wiiplay; title="Wii Play"; disc_id=RHAE01; dol_variable=QILIN_PLAY_DOL ;;
+    resort|wiisportsresort) exe_name=wiisportsresort; title="Wii Sports Resort"; disc_id=RZTE01; dol_variable=QILIN_RESORT_DOL ;;
     -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "which game? ./rp.sh sports|play|resort [update|build] [--disc <folder>] (see ./rp.sh --help)" >&2; exit 2 ;;
 esac
@@ -45,10 +45,18 @@ disc_file="$build/disc-$exe_name.txt"
 # The disc: given, or the one used last.
 if [ -z "$disc" ] && [ -f "$disc_file" ]; then disc=$(cat "$disc_file"); fi
 [ -n "$disc" ] || stop "which disc? Run ./rp.sh $exe_name --disc <the extracted disc's folder> (the one with sys/ and files/)"
-disc=$(cd "$disc" 2>/dev/null && pwd) || stop "the disc folder isn't there"
+given=$disc
+disc=$(cd "$given" 2>/dev/null && pwd) || stop "the disc folder $given isn't there (moved, or on a drive that isn't connected?)"
+# Dolphin's Extract Entire Disc puts the game's partition in DATA/ (the launcher takes either).
+[ ! -f "$disc/sys/main.dol" ] && [ -f "$disc/DATA/sys/main.dol" ] && disc="$disc/DATA"
+[ -f "$disc/sys/main.dol" ] || stop "$disc has no sys/main.dol: extract the whole disc (Dolphin: Extract Entire Disc)"
 [ -d "$disc/files" ] || stop "$disc has no files folder: extract the whole disc"
 [ -f "$disc/sys/fst.bin" ] || stop "$disc has no sys/fst.bin: extract the whole disc"
-[ -f "$disc/sys/main.dol" ] || stop "$disc has no sys/main.dol: extract the whole disc (Dolphin: Extract Entire Disc)"
+[ -f "$disc/sys/boot.bin" ] || stop "$disc has no sys/boot.bin: extract the whole disc"
+# The disc's ID (boot.bin's first six bytes): another game's disc, or another region's, found now
+# rather than when the game starts after a build of up to an hour.
+found_id=$(dd if="$disc/sys/boot.bin" bs=6 count=1 2>/dev/null | tr -cd 'A-Z0-9')
+[ "$found_id" = "$disc_id" ] || stop "$disc holds the disc ${found_id:-?}, not $title's ($disc_id, USA): choose its disc with --disc"
 
 exe="$build/$exe_name"
 if [ "$mode" = play ] && [ -x "$exe" ] && [ -f "$disc_file" ] && [ "$(cat "$disc_file")" = "$disc" ]; then

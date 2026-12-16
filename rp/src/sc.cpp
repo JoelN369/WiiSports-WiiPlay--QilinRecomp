@@ -3,6 +3,7 @@
 // the Wii Remote's settings from the settings file. Nothing is read from a
 // SYSCONF file; SCInit's load of it finishes at once.
 #include <cstdio>
+#include <iterator>
 #include <system_error>
 
 #include "boot.hpp"
@@ -10,7 +11,9 @@
 #include "sc.hpp"
 #include "sdk.hpp"
 #include "qilin/host/paths.hpp"
+#include "qilin/path.hpp"
 #include "qilin/rt/file.hpp"
+#include "qilin/rt/system.hpp"
 
 namespace rp {
 namespace rt = qilin::rt;
@@ -92,6 +95,13 @@ void set_console(unsigned language, bool widescreen, unsigned sound) {
     g_settings.language = static_cast<uint8_t>(language);
     g_settings.widescreen = widescreen;
     g_settings.sound = static_cast<uint8_t>(sound);
+    // The file takes 1-5 (German and Italian too), but a USA disc has only some: said, as the game is
+    // otherwise in another language than the one asked for without a word why.
+    if (const uint32_t used = rp::language(); used != g_settings.language) {
+        static constexpr const char* kNames[] = {"Japanese", "English", "German", "French", "Spanish", "Italian", "Dutch"};
+        const auto name = [](uint32_t l) { return l < std::size(kNames) ? kNames[l] : "?"; };
+        rt::log("console: language %u (%s) isn't on this disc: the game is in %s", language, name(language), name(used));
+    }
 }
 
 std::span<const rt::Provided> sc_replacements() {
@@ -107,7 +117,11 @@ bool mpls_movie_seen() {
     return std::filesystem::exists(mpls_movie_mark(), ec);
 }
 void set_mpls_movie_seen() {
-    if (FILE* f = rt::open_file(mpls_movie_mark(), "wb")) std::fclose(f);
+    // Not kept: the movie plays again at every start. Said, with why.
+    FILE* f = rt::open_file(mpls_movie_mark(), "wb");
+    if (!f || std::fclose(f) != 0)
+        rt::log("MotionPlus movie: can't mark it seen (%s): it plays again at the next start",
+                qilin::utf8_path(mpls_movie_mark()).c_str());
 }
 
 }  // namespace rp

@@ -447,6 +447,10 @@ int main(int argc, char** argv) {
 #endif
     namespace rt = qilin::rt;
     qilin::host::set_app(rp::game().exe, rp::game().title);  // the data folder, qilin/<exe>
+    // The build (rt::build: the game, its version and the platform): first in the log, named in a
+    // fatal error's or a crash's report (which may be sent on its own, or be all that is left of a
+    // log past its 64 MiB), and before a usage error.
+    rt::set_build((std::string(rp::game().title) + " QilinRecomp " RP_VERSION).c_str());
     // Windows: the arguments in UTF-8 from the UTF-16 command line, not the
     // ANSI code page (a disc folder named in Japanese, or one with accents on a Japanese system).
     const qilin::CommandLine command_line(argc, argv);
@@ -473,7 +477,7 @@ int main(int argc, char** argv) {
         if (argc >= 4) {
             const auto times = rt::parse_integer<int>(argv[3]);
             if (!times) {
-                std::fprintf(stderr, "--bench-record: invalid count: %s\n", argv[3]);
+                std::fprintf(stderr, "%s\n--bench-record: invalid count: %s\n", rt::build(), argv[3]);
                 return 2;
             }
             bench_times = static_cast<unsigned>(std::max(1, *times));
@@ -490,7 +494,7 @@ int main(int argc, char** argv) {
         if (argc >= 5) {
             const auto loops = rt::parse_integer<int>(argv[4]);
             if (!loops) {
-                std::fprintf(stderr, "--render-dff: invalid count: %s\n", argv[4]);
+                std::fprintf(stderr, "%s\n--render-dff: invalid count: %s\n", rt::build(), argv[4]);
                 return 2;
             }
             render_loops = static_cast<unsigned>(std::max(1, *loops));
@@ -509,6 +513,7 @@ int main(int argc, char** argv) {
     }
     const char* exe = rp::game().exe;
     if (!folder) {
+        std::fprintf(stderr, "%s\n", rt::build());
         std::fprintf(stderr, "usage: %s [--headless | --offscreen] <folder with the extracted disc: sys/main.dol, sys/boot.bin, files/>\n"
                              "       %s --bench-record <file.dff> [times] | --render-dff <file.dff> <out.ppm> [loops]\n"
                              "       %s --check-speaker <folder>\n", exe, exe, exe);
@@ -521,7 +526,7 @@ int main(int argc, char** argv) {
     if (!bench_dff && !render_dff && !check_speaker && !qilin::host::lock_user_folder(3000)) {
         const std::string text = std::string(qilin::host::app_title()) + " is already running with the data folder " + qilin::utf8_path(qilin::host::user_folder()) +
                                  ". Close it first: two copies would overwrite each other's saves and settings.";
-        std::fprintf(stderr, "%s: %s\n", exe, text.c_str());
+        std::fprintf(stderr, "%s\n%s: %s\n", rt::build(), exe, text.c_str());
         if (!headless && !offscreen) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, qilin::host::app_title(), text.c_str(), nullptr);
         return 3;
     }
@@ -558,11 +563,7 @@ int main(int argc, char** argv) {
         }
     }
 #endif
-    // The build, first in the log and named again in a fatal error's or a crash's report (which may
-    // be sent on its own, or be all that is left of a log past its 64 MiB).
-    static const std::string build = std::string(rp::game().title) + " QilinRecomp " RP_VERSION;
-    rt::set_build(build.c_str());
-    rt::log("%s", build.c_str());
+    rt::log("%s", rt::build());  // (the build, first in the log)
     rt::init({std::span(qilin::gen::kFunctions, qilin::gen::kFunctionCount),
               std::span(qilin::gen::kReplaced, qilin::gen::kReplacedCount)});
     rt::provide(rp::os_replacements());

@@ -91,9 +91,9 @@ Raspberry Pi
   more for Wii Sports Resort, which has about twice as much code), and
   longer on a 2 GB Pi, which compiles one file at a time. Leave it running.
   Later builds take compiled files from the cache.
-- In the settings menu, use the "low-end" or "original" preset (both draw
-  the console's own picture), keep vsync on, and play full screen
-  (F11).
+- In the settings menu (F1), on the Display page, set the internal
+  resolution to 1x (the console's own picture size, from the next start),
+  keep vsync on, and play full screen (F11).
 - "Add to the applications menu" (once a game is built) puts that game in
   the Raspberry Pi menu, under Games.
 

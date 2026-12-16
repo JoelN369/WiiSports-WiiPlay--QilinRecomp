@@ -6,6 +6,8 @@
 #include "boot.hpp"
 
 #include <cstdio>
+#include <string>
+#include <system_error>
 #include <vector>
 
 #include "dol.hpp"
@@ -26,7 +28,9 @@ std::vector<uint8_t> read_file(const std::filesystem::path& p) {
     if (FILE* f = rt::open_file(p, "rb")) {
         uint8_t buf[65536];
         for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) out.insert(out.end(), buf, buf + n);
+        const bool failed = std::ferror(f) != 0;
         std::fclose(f);
+        if (failed) rt::fatal(nullptr, "cannot read all of %s (a disk or drive error?)", qilin::utf8_path(p).c_str());
     } else {
         rt::fatal(nullptr, "cannot read %s", qilin::utf8_path(p).c_str());
     }
@@ -80,11 +84,47 @@ void write_boot_info(std::span<const uint8_t> disc_header) {
     rt::poke32(0x80003184u, 0x80000000u);
 }
 
+// The extracted disc the game was started with: the folder holding sys and files, or the one Dolphin's
+// Extract Entire Disc makes around it (DATA/sys/main.dol inside), as the launcher and the iPad app take.
+// Not one: a message that says what is wrong and what to do, rather than a file's name and "not a
+// regular DOL file" (a shortcut whose disc was moved, or is on a drive that isn't plugged in).
+std::filesystem::path disc_folder(const std::filesystem::path& given) {
+    namespace fs = std::filesystem;
+    const Game& g = game();
+    std::error_code ec;
+    const auto file = [&](const fs::path& p) { return fs::is_regular_file(p, ec); };
+    if (!fs::is_directory(given, ec))
+        rt::fatal(nullptr, "%s's disc folder %s isn't there: it was moved, renamed or deleted, or it is on a drive that isn't "
+                           "connected. Connect the drive, or choose the disc's folder again (the launcher's Choose your disc).",
+                  g.title, qilin::utf8_path(given).c_str());
+    fs::path folder = given;
+    if (!file(folder / "sys" / "main.dol") && file(folder / "DATA" / "sys" / "main.dol")) folder /= "DATA";
+    if (!file(folder / "sys" / "main.dol"))
+        rt::fatal(nullptr, "%s isn't an extracted disc: it has no sys/main.dol. Choose the folder Dolphin's Extract Entire Disc "
+                           "made from your %s disc (%s), the one holding sys and files.",
+                  qilin::utf8_path(given).c_str(), g.title, g.id);
+    std::string missing;
+    const auto lacks = [&](const char* part) {
+        if (!missing.empty()) missing += ", ";
+        missing += part;
+    };
+    for (const char* part : {"sys/boot.bin", "sys/fst.bin"})
+        if (!file(folder / part)) lacks(part);
+    if (!fs::is_directory(folder / "files", ec)) lacks("files");
+    if (!missing.empty())
+        rt::fatal(nullptr, "%s has the game's main.dol but not the rest of the disc (no %s): extract the whole disc again "
+                           "(Dolphin: Extract Entire Disc) and choose that folder.",
+                  qilin::utf8_path(folder).c_str(), missing.c_str());
+    return folder;
+}
+
 }  // namespace
 
-void load_game(const std::filesystem::path& folder) {
+void load_game(const std::filesystem::path& given) {
     const Game& g = game();
     const Program& program = g.main_program();
+    const std::filesystem::path folder = disc_folder(given);
+    if (folder != given) rt::log("disc: %s (the partition folder inside the one given)", qilin::utf8_path(folder).c_str());
     set_game_folder(folder);
     const auto dol_path = folder / program.dol;
     auto dol = qilin::Dol::load(dol_path);
