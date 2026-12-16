@@ -85,6 +85,16 @@ int main() {
     using rp::Binding;
     namespace host = qilin::host;
     const rp::Settings d = rp::default_settings();
+    {
+        // A Switch Pro Controller (south B, east A, west Y, north X): the defaults put the Wii Remote's
+        // A on its button printed A (east), B on B (south), 1 on X (north) and 2 on Y (west).
+        using L = host::FaceLabel;
+        const auto sw = host::face_buttons({L::b, L::a, L::y, L::x});
+        const auto first_pad = [&](rp::Control c) { return d.controls[c].empty() ? 0u : d.controls[c][0].pad; };
+        check(first_pad(rp::kCtlA) == sw[1] && first_pad(rp::kCtlB) == sw[0] && first_pad(rp::kCtlOne) == sw[3] &&
+                  first_pad(rp::kCtlTwo) == sw[2],
+              "the defaults put A on a Switch pad's A (its east button)");
+    }
 
     {
         rp::Settings s;

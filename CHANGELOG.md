@@ -11,6 +11,8 @@ Each release is a git tag (`vX.Y.Z`) with a matching GitHub release, which carri
 
 ## [Unreleased]
 
+- Fix A and B (and X and Y) swapped on a Switch Pro Controller or Joy-Cons, and B and X on a GameCube-style pad: a gamepad's A, B, X and Y now mean the buttons printed with those letters, not an Xbox pad's places. Xbox and PlayStation pads are unchanged. Settings are not migrated: anyone who swapped A and B back by hand in the settings file should reset them (settings menu, Controls page, back to the defaults).
+
 ## [0.2.12] - 2026-12-15
 
 - Include the runtime and player-kit fixes integrated on main since the last release candidate.
